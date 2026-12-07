@@ -9,6 +9,9 @@
 #include <allegro5/allegro_audio.h>
 #include <allegro5/allegro_acodec.h>
 #include <allegro5/allegro_native_dialog.h>
+#ifdef _WIN32
+#include <allegro5/allegro_windows.h>
+#endif
 
 #define SCREEN_W 640
 #define SCREEN_H 480
@@ -598,14 +601,16 @@ void draw_target(int j,int k)
 {
     al_draw_bitmap(target,j*95-5,k*95-5,0);
 }
+// board intersection (j,k) is at (33+95j, 35+95k); sprites are centred on it
 void draw_tiger(int j,int k)
 {
-    // centred on the board intersection (the original drew it ~13px up-left)
-    al_draw_bitmap(tiger,j*95+2,k*95-4,0);
+    al_draw_bitmap(tiger,j*95+33-al_get_bitmap_width(tiger)/2,
+                         k*95+35-al_get_bitmap_height(tiger)/2,0);
 }
 void draw_goat(int j,int k)
 {
-    al_draw_bitmap(goat,j*95-5,k*95,0);
+    al_draw_bitmap(goat,j*95+33-al_get_bitmap_width(goat)/2,
+                        k*95+35-al_get_bitmap_height(goat)/2,0);
 }
 
 static void draw_text(int x,int y,const char *s)
@@ -817,6 +822,17 @@ int main(int argc, char **argv)
         return 1;
     }
     al_set_window_title(display,"Bagh Chal");
+#ifdef _WIN32
+    // title bar / taskbar icon: the tiger icon built into the .exe (bagh_chal.rc)
+    {
+        HWND hwnd=al_get_win_window_handle(display);
+        HINSTANCE inst=GetModuleHandle(NULL);
+        HICON big  =(HICON)LoadImageA(inst,"allegro_icon",IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),0);
+        HICON small=(HICON)LoadImageA(inst,"allegro_icon",IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),0);
+        if (big)   SendMessage(hwnd,WM_SETICON,ICON_BIG,(LPARAM)big);
+        if (small) SendMessage(hwnd,WM_SETICON,ICON_SMALL,(LPARAM)small);
+    }
+#endif
 
     pointer=load_sprite("pointer.bmp");
     board  =al_load_bitmap("bord.bmp");
